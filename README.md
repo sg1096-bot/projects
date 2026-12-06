@@ -16,7 +16,7 @@ I built it for a Diwali game night with about 20 friends, and it was a huge hit.
   - 🔒 **Locked tiles** only open after a few others have been answered.
   - 💣 **Bomb tiles** cost points.
   - 🧧 **Shagun tiles** reveal a bonus after someone answers them.
-- **Kitne Ka?** A bonus price-guessing round (think Costcodle) for Indian products.
+- **Bhaiya, Kitne Ka?** A bonus price-guessing round (think Costcodle) for Indian products. Open it any time with the **Kitne Ka?** button.
 - **Leaderboard, fireworks and a final podium** to finish the night.
 
 ## Hosting a game night
