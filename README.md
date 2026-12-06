@@ -1,4 +1,4 @@
-# Pick Me Behaviour 🪔
+# Pick Me Behaviour
 
 A desi party trivia game for the big screen. Teams take turns picking tiles on a board. Each tile hides a question, and every correct answer uncovers a piece of a secret picture. Guess the picture before the other teams do to win big.
 
