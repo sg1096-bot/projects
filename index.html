@@ -1584,7 +1584,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
         h("p",{text:left+" of "+nOf(R)+" tiles left on this image."}),
         h("div",{class:"actions",style:"justify-content:flex-start"},
           h("button",{class:"btn small",text:revealed?"Cover image again":"Reveal full image",onclick:function(){ G.revealed[r]=!revealed; saveGame(); render(); }}),
-          h("button",{class:"btn small",text:"Undo last",disabled:!G.events.length,onclick:function(){ var e=G.events.pop(); if(e) G.control=e.prev; nextArmed=false; saveGame(); render(); }})
+          h("button",{class:"btn small",text:"Undo last",disabled:!G.events.length,onclick:function(){ var e=G.events.pop(); if(e){ G.control=e.prev; if(e.t==="price"||e.t==="pricemiss"){ delete G.price.done[e.p]; delete G.price.guesses[e.p]; delete G.price.team[e.p]; } } nextArmed=false; saveGame(); render(); }})
         ),
         h("button",{class:"btn small",text:"Show leaderboard",onclick:showBoard}),
         h("button",{class:"btn small",text:"± Adjust scores",onclick:showAdjust}),
