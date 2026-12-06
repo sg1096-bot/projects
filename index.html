@@ -571,7 +571,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
   if(!Array.isArray(SET.teams) || SET.teams.length<2) SET.teams=["Team A","Team B"];
   if(G.control>=NT_()) G.control=0;
   var setupTab = 0;
-  var nextArmed = false, rmArmed = false, newArmed = false, welcomeReturn = "play", welcomePlayed = false;
+  var nextArmed = false, rmArmed = false, newArmed = false, welcomeReturn = "play", welcomePlayed = false, priceReturn = "play";
   function startNewGame(){ G=freshGame(); G.started=true; welcomeReturn="play"; welcomePlayed=false; finalPlayed=true; G.phase="welcome"; saveGame(); render(); window.scrollTo(0,0); }
 
   function tn(i){ return (SET.teams[i]||"").trim() || ("Team "+LETTERS[i]); }
@@ -605,6 +605,8 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
       else if(e.t==="wrong") s[e.team]-= +SET.wrongPts||0;
       else if(e.t==="bomb" && e.team>=0) s[e.team]-= +SET.bombPts||0;
       else if(e.t==="adj" && e.team>=0) s[e.team]+= +e.pts||0;
+      else if(e.t==="price" && e.team>=0) s[e.team]+= +SET.price.pts||0;
+      else if(e.t==="pricemiss" && e.team>=0) s[e.team]-= +SET.price.missPts||0;
     });
     return s;
   }
@@ -950,6 +952,12 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
       }
       kids.push(d);
       kids.push(h("button",{class:"btn small primary",text:"Leaderboard",onclick:showBoard}));
+      if(G.phase==="play"||G.phase==="price"){
+        var inPrice=G.phase==="price";
+        kids.push(h("button",{class:"btn small kitne"+(inPrice?" on":""),type:"button","aria-pressed":String(inPrice),text:inPrice?"🧩 Back to board":"🛒 Kitne Ka?",onclick:function(){
+          if(inPrice){ G.phase=priceReturn; } else { priceReturn="play"; G.phase="price"; }
+          saveGame(); render(); window.scrollTo(0,0); }}));
+      }
       kids.push(h("button",{class:"btn small",text:"Teams",onclick:function(){ setupMode="teams"; G.phase="setup"; saveGame(); render(); }}));
     }
     if(SND.supported){
@@ -1390,7 +1398,8 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
             THEMES.map(function(th){ return h("button",{class:"btn small",type:"button",text:th.theme,onclick:function(){ applyTheme(R,th); saveSetup(); render(); }}); }))
         ),
         qs
-      )
+      ),
+      priceSetup()
     );
   }
 
@@ -1431,13 +1440,13 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
       list,
       h("div",{class:"actions",style:"justify-content:flex-start"},
         h("button",{class:"btn small",type:"button",text:"+ Add a product",onclick:function(){ P.products.push({id:Math.random().toString(36).slice(2,9),name:"",detail:"",price:null}); saveSetup(); render(); }}),
-        P.products.length? h("button",{class:"btn small",type:"button",text:"Preview price round",onclick:function(){ G.phase="price"; saveGame(); render(); window.scrollTo(0,0); }}) : null)
+        P.products.length? h("button",{class:"btn small",type:"button",text:"Preview price round",onclick:function(){ priceReturn="setup"; G.phase="price"; saveGame(); render(); window.scrollTo(0,0); }}) : null)
     );
   }
   function nextTeam(t){ return (t+1)%NT_(); }
   function viewPrice(){
     var P=SET.price, GP=G.price, list=P.products;
-    if(!list.length){ return h("div",{class:"final"},h("p",{class:"bang calm",text:"No products yet"}),h("p",{class:"sub",text:"Add products in Setup under Bhaiya, Kitne Ka?"}),h("div",{class:"actions"},h("button",{class:"btn primary",text:"Back to the board",onclick:function(){ G.phase="play"; saveGame(); render(); }}))); }
+    if(!list.length){ return h("div",{class:"final"},h("p",{class:"bang calm",text:"No products yet"}),h("p",{class:"sub",text:"Add products in Setup under Bhaiya, Kitne Ka?"}),h("div",{class:"actions"},h("button",{class:"btn primary",text:priceReturn==="setup"?"← Back to setup":"Back to the board",onclick:function(){ G.phase=priceReturn; saveGame(); render(); }}))); }
     if(GP.idx>=list.length) GP.idx=list.length-1;
     var prod=list[GP.idx], id=prod.id, guesses=GP.guesses[id]||[], done=GP.done[id];
     var finished = done!=null, real=+prod.price, hasPrice = prod.price!=null && real>0;
@@ -1507,7 +1516,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
               if(!GP.guesses[id].length) delete GP.team[id];
               saveGame(); render(); }}) : null,
             GP.idx<list.length-1? h("button",{class:"btn small primary",type:"button",text:"Next product →",onclick:function(){ GP.idx++; GP.turn=nextTeam(team); saveGame(); render(); }}) : null,
-            h("button",{class:"btn small",type:"button",text:"Back to the board",onclick:function(){ G.phase="play"; saveGame(); render(); window.scrollTo(0,0); }})))
+            h("button",{class:"btn small",type:"button",text:priceReturn==="setup"?"← Back to setup":"Back to the board",onclick:function(){ G.phase=priceReturn; saveGame(); render(); window.scrollTo(0,0); }})))
       )
     );
   }
@@ -1725,7 +1734,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
         h("div",{class:"lbmain"},
           h("div",{class:"lbname"},h("strong",{text:tn(t)}),h("b",{text:String(sc[t])})),
           h("div",{class:"lbbar"},h("span",{style:"width:"+Math.max(2,Math.round(Math.max(0,sc[t])/top*100))+"%"})),
-          h("span",{class:"lbmeta",text:st[t].tiles+" tile"+(st[t].tiles===1?"":"s")+" · "+st[t].imgs+" image"+(st[t].imgs===1?"":"s")+" · "+st[t].wrong+" wrong guess"+(st[t].wrong===1?"":"es")+(st[t].shaguns?" · "+st[t].shaguns+" shagun"+(st[t].shaguns===1?"":"s")+" 🪔":"")+(st[t].bombs?" · "+st[t].bombs+" bomb"+(st[t].bombs===1?"":"s")+" 💥":"")})));
+          h("span",{class:"lbmeta",text:st[t].tiles+" tile"+(st[t].tiles===1?"":"s")+" · "+st[t].imgs+" image"+(st[t].imgs===1?"":"s")+" · "+st[t].wrong+" wrong guess"+(st[t].wrong===1?"":"es")+(st[t].shaguns?" · "+st[t].shaguns+" shagun"+(st[t].shaguns===1?"":"s")+" 🪔":"")+(st[t].bombs?" · "+st[t].bombs+" bomb"+(st[t].bombs===1?"":"s")+" 💥":"")+(st[t].prices?" · "+st[t].prices+" price"+(st[t].prices===1?"":"s")+" 🛒":"")})));
     });
     var card=h("div",{class:"qcard lb"},
       h("p",{class:"eyebrow",text:G.phase==="play"?"Leaderboard · after image "+(G.round+1)+" of "+nR():"Leaderboard"}),
@@ -1876,8 +1885,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--marigold)}
     document.body.classList.toggle("menuing", MENU);
     if(MENU){ document.body.classList.remove("welcoming"); document.getElementById("view").replaceChildren(viewMenu()); return; }
     document.body.classList.toggle("welcoming", G.phase==="welcome");
-    if(G.phase==="price") G.phase="play";
-    var v={setup:viewSetup,play:viewPlay,final:viewFinal,welcome:viewWelcome}[G.phase]||viewSetup;
+    var v={setup:viewSetup,play:viewPlay,final:viewFinal,welcome:viewWelcome,price:viewPrice}[G.phase]||viewSetup;
     document.getElementById("view").replaceChildren(v());
     renderTop();
   }
